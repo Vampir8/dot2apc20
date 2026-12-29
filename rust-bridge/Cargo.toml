@@ -1,0 +1,27 @@
+[package]
+name = "dot2-midi"
+version = "0.1.2"
+edition = "2024"
+
+[dependencies]
+anyhow = "1"
+futures-util = { version = "0.3", features = ["sink"] }
+gpui = { version = "=0.3.0", default-features = false }
+gpui-component = { version = "=1.0.0", default-features = false, features = ["gpui-pre"] }
+gpui-kit-assets = "=1.0.0"
+gpui_platform = { version = "=0.3.0", features = ["font-kit"] }
+md5 = "0.8"
+midir = { version = "0.10", features = ["winrt"] }
+serde_json = "1"
+tokio = { version = "1", features = ["rt", "net", "time", "sync", "macros"] }
+tokio-tungstenite = "0.29"
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.56", features = ["Devices_Enumeration", "Foundation_Collections", "implement"] }
+
+[profile.dev]
+debug = 0
+
+[profile.release]
+opt-level = 2
+strip = "debuginfo"
