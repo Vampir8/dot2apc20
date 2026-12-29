@@ -1,0 +1,40 @@
+name: Package dot2 MIDI v0.1.2
+on:
+  push:
+    branches: [package/dot2-midi-v0.1.2]
+permissions:
+  contents: write
+jobs:
+  package:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Windows x64
+        run: cargo build --locked --release --manifest-path rust-bridge/Cargo.toml
+      - name: Package application
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path windows-bundle/Licenses | Out-Null
+          Copy-Item rust-bridge/target/release/dot2-midi.exe windows-bundle/
+          Copy-Item rust-bridge/README.md windows-bundle/
+          Copy-Item rust-bridge/assets/fonts/*.txt windows-bundle/Licenses/
+          $metadata = cargo metadata --locked --format-version 1 --filter-platform x86_64-pc-windows-msvc --manifest-path rust-bridge/Cargo.toml | ConvertFrom-Json
+          foreach ($crate in $metadata.packages) {
+            if (!$crate.source) { continue }
+            $folder = Split-Path $crate.manifest_path
+            $notices = Get-ChildItem -LiteralPath $folder -File | Where-Object Name -Match '^(LICENSE|LICENCE|COPYING|NOTICE|COPYRIGHT|UNLICENSE)([-_.]|$)'
+            if ($notices) {
+              $destination = Join-Path 'windows-bundle/Licenses' "$($crate.name)-$($crate.version)"
+              New-Item -ItemType Directory -Path $destination | Out-Null
+              $notices | Copy-Item -Destination $destination
+            }
+          }
+          Compress-Archive -Path windows-bundle/* -DestinationPath dot2-midi-v0.1.2-windows-x64.zip
+      - name: Attach ZIP to the release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload v0.1.2 dot2-midi-v0.1.2-windows-x64.zip --repo $env:GITHUB_REPOSITORY
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          gh release edit v0.1.2 --draft=false --latest --repo $env:GITHUB_REPOSITORY
